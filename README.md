@@ -1,6 +1,8 @@
 
 # FemCare AI
 
+See [Phase 1 audit, setup and verification](PHASE1.md) for current implementation status and database instructions.
+
 ### AI-Powered Women's Health & Wellness Platform
 
 > Bridging the gap between women's healthcare needs and accessible digital health solutions through artificial intelligence and human-centered technology.

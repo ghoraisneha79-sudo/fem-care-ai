@@ -1,14 +1,11 @@
 import { defineHandler } from "nitro";
-import { createError, readBody } from "nitro/h3";
+import { createError } from "nitro/h3";
 import { sql } from "../../../utils/db";
-
-type DatasetBody = { dataset_name?: string; rows?: Record<string, unknown>[] };
+import { parseBody } from "../../../utils/body";
+import { dataset } from "../../../utils/validation";
 
 export default defineHandler(async (event) => {
-  const body = await readBody<DatasetBody>(event);
-  if (!body?.dataset_name?.trim() || !Array.isArray(body.rows) || body.rows.length === 0 || body.rows.length > 5000) {
-    throw createError({ statusCode: 400, statusMessage: "Provide a dataset name and 1–5000 CSV rows" });
-  }
+  const body = await parseBody(event, dataset);
   const columns = new Map<string, number[]>();
   for (const row of body.rows) {
     for (const [key, value] of Object.entries(row)) {

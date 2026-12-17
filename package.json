@@ -10,7 +10,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "start": "node .output/server/index.mjs",
-    "test": "playwright test --config playwright-dyad.config.ts"
+    "test": "playwright test --config playwright-dyad.config.ts",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test:foundation": "FOUNDATION_TEST=1 playwright test --config playwright-dyad.config.ts --reporter=list",
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
