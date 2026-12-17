@@ -36,3 +36,11 @@ dist-ssr
 # Playwright test artifacts
 /e2e-tests/fixtures/dyad/
 /e2e-tests/tsconfig.json
+
+.env
+.env.*
+!.env.example
+.output/
+.nitro/
+.vercel/
+*.tsbuildinfo

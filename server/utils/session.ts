@@ -30,12 +30,13 @@ export function normalizeAuthCookieHeader(cookieHeader: string, isHttp: boolean)
 }
 
 export async function getSessionFromCookie(cookieHeader: string | null, isHttp: boolean): Promise<Session> {
-  if (!authBase) throw new Error("NEON_AUTH_BASE_URL is not configured");
   if (!cookieHeader) return null;
+  if (!authBase) throw new Error("NEON_AUTH_BASE_URL is not configured");
   const cookie = normalizeAuthCookieHeader(cookieHeader, isHttp);
   if (!cookie) return null;
-  const response = await fetch(`${authBase}/get-session`, { headers: { cookie } });
-  if (!response.ok) return null;
+  const response = await fetch(`${authBase}/get-session`, { headers: { cookie }, redirect: "error", signal: AbortSignal.timeout(5000) });
+  if (response.status === 401 || response.status === 403) return null;
+  if (!response.ok) throw new Error("Session unavailable");
   const session = await response.json() as Session;
-  return session?.user ? session : null;
+  return typeof session?.user?.id === "string" && session.user.id.trim() ? session : null;
 }
