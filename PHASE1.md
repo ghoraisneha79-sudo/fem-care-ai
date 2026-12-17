@@ -39,3 +39,19 @@ All four tables use nonempty text user_id from Neon Auth. Auth tables remain pro
 3. Migration and rollback-only SQL checks passed locally in PGlite. CI uses PostgreSQL 16. GitHub Actions, Vercel and live Neon are unverified. No live sign-in or successful Neon writes were tested.
 4. Next P0 acceptance gate is a disposable Neon branch with two synthetic accounts. Confirm read/write isolation, logout, session expiry, mismatched cookies, consent denial and withdrawal, and delayed responses across account changes. Verify no prior data appears in UI, print view, network responses or logs. Require the Foundation check and Vercel preview smoke tests before release.
 5. Then address P1 API limits, error UX, refresh races and deployment routing. Follow with P2 placeholder cleanup, dependency advisory review, smaller client chunks and stricter frontend types. Keep later roadmap work separate.
+
+## Preview storage troubleshooting
+
+Check the signed-in dashboard on a fresh load before repeating a failed write. An earlier version used a second GET after the insert and could report a read failure as a failed save. The cycle form now uses the row returned by INSERT. A lost response can still leave write status uncertain.
+
+| Safe reference | Operator check |
+| --- | --- |
+| DB_MISSING | Verify DATABASE_URL is present in the active Preview deployment. |
+| DB_FORMAT | Use the raw Neon PostgreSQL URI for the preview branch. The server also accepts a quoted psql copy without executing it. |
+| DB_AUTH | Check the database role and credential in the provider console. |
+| DB_ACCESS | Review schema and table grants for the runtime role. |
+| DB_SCHEMA | Compare branch, database, search path, tables and columns before applying any migration. |
+| DB_CONSTRAINT | Check deployed constraints against the migration. |
+| DB_QUERY | Unclassified driver, connectivity or query failure. Check service health and sanitized provider diagnostics. |
+
+Never share raw connection strings, cookies or SQL parameters. A successful deployment alone does not verify database access.

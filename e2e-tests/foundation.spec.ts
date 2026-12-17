@@ -17,7 +17,9 @@ test("Nitro enforces session and validation before storage", async ({ request })
   }
   const unavailable = await request.get("/api/cycles", { headers });
   expect(unavailable.status()).toBe(503);
-  expect(await unavailable.text()).not.toContain("DATABASE_URL");
+  const message = await unavailable.text();
+  expect(message).toContain("DB_MISSING");
+  expect(message).not.toContain("DATABASE_URL");
 });
 
 test("account without history shows no fabricated average", async ({ page, context, baseURL }) => {
@@ -40,4 +42,23 @@ test("expired session hides the account dashboard", async ({ page, context, base
   await page.goto("/");
   await expect(page.getByRole("button", {name:"Refresh session"})).toBeVisible();
   await expect(page.getByText("Account-backed cycle history")).toHaveCount(0);
+});
+
+test("confirmed cycle insert updates the timeline without a second read", async ({ page, context, baseURL }) => {
+  await context.addCookies([{name:"fixture", value:"valid", url:baseURL!}]);
+  let reads = 0;
+  await page.route("**/api/cycles", route => {
+    if (route.request().method() === "POST") {
+      return route.fulfill({json:[{id:"fixture-row", ...route.request().postDataJSON()}]});
+    }
+    reads++;
+    return route.fulfill({json:[]});
+  });
+  await page.goto("/");
+  await page.getByRole("button",{name:"Log a cycle update"}).click();
+  await expect(page.getByText("Saved to your account.")).toHaveCount(0);
+  await page.locator(".cycle-modal").getByRole("button",{name:"Save check-in"}).click();
+  await expect(page.getByText("Cycle update synced to your account").first()).toBeVisible();
+  await expect(page.getByText("Latest",{exact:true})).toBeVisible();
+  expect(reads).toBe(1);
 });

@@ -62,7 +62,10 @@ function Dashboard({ token, email }: { token: string; email: string }) {
     if (!token) { setCycles(demoCycles); return; }
     let active = true;
     api<Cycle[]>("/api/cycles", token).then(records => {
-      if (active) setCycles(records);
+      if (active) setCycles(current => [
+        ...current.filter(item => item.id && !records.some(row => row.id === item.id)),
+        ...records,
+      ]);
     }).catch(error => {
       if (active) toast.error("Could not load your account data", {description:apiError(error)});
     });
@@ -100,8 +103,8 @@ function Dashboard({ token, email }: { token: string; email: string }) {
     event.preventDefault(); setBusy(true);
     try {
       if (token) {
-        await api("/api/cycles", token, {method:"POST",body:JSON.stringify({start_date:date,flow})});
-        setCycles(await api<Cycle[]>("/api/cycles", token));
+        const [saved] = await api<Cycle[]>("/api/cycles", token, {method:"POST",body:JSON.stringify({start_date:date,flow})});
+        setCycles(current => [saved, ...current.filter(row => row.id !== saved.id)]);
         toast.success("Cycle update synced to your account");
       } else {
         setAuthOpen(true);
@@ -188,7 +191,7 @@ function Dashboard({ token, email }: { token: string; email: string }) {
         <footer className="footer-note"><ShieldCheck size={14}/><span>FemCareAi is a personal wellness companion, not a medical device. Estimates are educational and not a diagnosis.</span><button onClick={()=>toast("Privacy first",{description:token?"Your session is managed securely by Neon Auth.":"No account or cloud sync is active until you sign in."})}>Privacy & data</button></footer>
       </div>
     </main>
-    {modal&&<div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setModal(false)}}><form className="cycle-modal" onSubmit={saveCycle}><button type="button" className="modal-close" onClick={()=>setModal(false)} aria-label="Close"><X size={18}/></button><div className="modal-icon"><CalendarDays size={20}/></div><div className="eyebrow">A MOMENT FOR YOU</div><h2>Log a cycle update</h2><p>{token?"Saved to your account.":"Sign in to store this update privately."}</p><label htmlFor="cycle-date">Period start date</label><input id="cycle-date" type="date" value={date} onChange={event=>setDate(event.target.value)} required/><label htmlFor="cycle-flow">Flow</label><select id="cycle-flow" value={flow} onChange={event=>setFlow(event.target.value)}><option value="light">Light</option><option value="medium">Moderate</option><option value="heavy">Heavy</option></select><button className="primary-button modal-submit" disabled={busy}>{busy?"Saving…":"Save check-in"}<ArrowUpRight size={16}/></button><div className="modal-privacy"><ShieldCheck size={14}/>{token?"Stored under your signed-in account":"No account sync until sign-in"}</div></form></div>}
+    {modal&&<div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setModal(false)}}><form className="cycle-modal" onSubmit={saveCycle}><button type="button" className="modal-close" onClick={()=>setModal(false)} aria-label="Close"><X size={18}/></button><div className="modal-icon"><CalendarDays size={20}/></div><div className="eyebrow">A MOMENT FOR YOU</div><h2>Log a cycle update</h2><p>{token?"Save a cycle start to your account.":"Sign in to store this update privately."}</p><label htmlFor="cycle-date">Period start date</label><input id="cycle-date" type="date" value={date} onChange={event=>setDate(event.target.value)} required/><label htmlFor="cycle-flow">Flow</label><select id="cycle-flow" value={flow} onChange={event=>setFlow(event.target.value)}><option value="light">Light</option><option value="medium">Moderate</option><option value="heavy">Heavy</option></select><button className="primary-button modal-submit" disabled={busy}>{busy?"Saving…":"Save check-in"}<ArrowUpRight size={16}/></button><div className="modal-privacy"><ShieldCheck size={14}/>{token?"Stored under your signed-in account":"No account sync until sign-in"}</div></form></div>}
     {authOpen&&<div className="modal-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget)setAuthOpen(false)}}><form className="cycle-modal" onSubmit={signIn}><button type="button" className="modal-close" onClick={()=>setAuthOpen(false)} aria-label="Close"><X size={18}/></button><div className="modal-icon"><LockKeyhole size={20}/></div><div className="eyebrow">PRIVATE ACCOUNT SYNC</div><h2>{registerMode?"Create your account":"Welcome back"}</h2><p>{registerMode?"Create a secure account to save your health records.":"Sign in securely to sync your account and health records."}</p><label htmlFor="auth-email">Email</label><input id="auth-email" name="email" type="email" defaultValue={email} autoComplete="email" required/><label htmlFor="auth-password">Password</label><input id="auth-password" name="password" type="password" minLength={registerMode?8:1} maxLength={128} autoComplete={registerMode?"new-password":"current-password"} required/>{registerMode&&<small className="auth-password-hint">Use at least 8 characters.</small>}<button className="primary-button modal-submit" disabled={authBusy}>{authBusy?"Connecting…":registerMode?"Create account":"Sign in"}<ArrowUpRight size={16}/></button><button type="button" className="panel-link auth-switch" onClick={()=>setRegisterMode(!registerMode)}>{registerMode?"Already have an account? Sign in":"New here? Create an account"}</button></form></div>}
   </div>;
 }

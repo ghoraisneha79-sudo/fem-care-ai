@@ -19,3 +19,18 @@ test("preview cookies stay separate from HTTPS cookies", () => {
   assert.equal(normalizeAuthCookieHeader(both,true),"__Secure-a=test");
   assert.equal(normalizeAuthCookieHeader(both,false),"__Secure-a=live");
 });
+
+import { connectionUri, storageCode } from "../server/utils/storage.ts";
+
+test("accept Neon URI or quoted copy, reject shell fragments", () => {
+  const uri = "postgresql://fixture:test@db.invalid/neondb?sslmode=require";
+  for (const raw of [uri, " " + uri + "\n", "psql '" + uri + "'", 'DATABASE_URL="' + uri + '"'])
+    assert.equal(connectionUri(raw),uri);
+  for (const raw of [undefined, "", "https://db.invalid", "psql '" + uri + "'; echo test"])
+    assert.equal(connectionUri(raw),null);
+});
+test("storage failures expose only stable categories", () => {
+  for (const [code, expected] of Object.entries({ "28P01":"DB_AUTH", "42501":"DB_ACCESS",
+    "42P01":"DB_SCHEMA", "23514":"DB_CONSTRAINT", "private":"DB_QUERY" }))
+    assert.equal(storageCode({code, message:"private"}),expected);
+});
